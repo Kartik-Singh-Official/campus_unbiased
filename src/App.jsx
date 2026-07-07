@@ -465,10 +465,10 @@ export default function App() {
                     onChange={(e) => setFreedomWeight(Number(e.target.value))}
                     className="w-full h-2 bg-slate-800 rounded-full appearance-none cursor-pointer accent-cyan-500 focus:outline-none hover:accent-cyan-400 transition-all shadow-inner"
                   />
-                  <div className="relative text-[10px] text-slate-500 mt-2 font-medium h-4">
-                    <span className="absolute left-0">Grind (0%)</span>
-                    <span className="absolute left-[30%] -translate-x-1/2">Balanced (30%)</span>
-                    <span className="absolute right-0">Chill (100%)</span>
+                  <div className="flex justify-between text-[10px] text-slate-500 mt-2 font-medium">
+                    <span>Grind (0%)</span>
+                    <span>Balanced (30%)</span>
+                    <span>Chill (100%)</span>
                   </div>
                 </div>
 
