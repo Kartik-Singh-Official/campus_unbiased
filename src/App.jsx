@@ -412,7 +412,7 @@ export default function App() {
           >
   
     {/* Predictor Panel */}
-    <div id="predictor-panel" className="bg-indigo-950/40 border border-indigo-500/30 rounded-3xl p-5 shadow-xl backdrop-blur-md">
+    <div id="predictor-panel" className="bg-indigo-950/40 border border-indigo-500/30 rounded-3xl p-4 md:p-5 shadow-xl backdrop-blur-md">
       <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-300 mb-4 flex items-center gap-2">
         <Sparkles className="w-4 h-4 text-indigo-400" /> "My Chances" Predictor
       </h3>
@@ -694,7 +694,7 @@ export default function App() {
               initial="hidden" animate="visible" exit="exit"
               className="bg-slate-900 border border-slate-700/60 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl shadow-cyan-900/20 relative z-10 custom-scrollbar"
             >
-              <div className="p-6 md:p-8 border-b border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 relative overflow-hidden">
+              <div className="p-4 md:p-8 border-b border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 relative overflow-hidden">
                 <div className="absolute top-[-50%] right-[-10%] w-64 h-64 bg-cyan-500/10 blur-[80px] rounded-full pointer-events-none" />
                 
                 <button 
@@ -723,7 +723,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="p-6 md:p-8 space-y-8 bg-slate-900/50">
+              <div className="p-4 md:p-8 space-y-8 bg-slate-900/50">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800/80 text-center hover:border-slate-700 transition-colors shadow-inner flex flex-col justify-center items-center">
                     <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Avg Package</span>
@@ -930,7 +930,7 @@ export default function App() {
 
       {/* Side-by-Side Compare Modal */}
       <AnimatePresence>
-        {showCompareModal && compareList.length >= 10 && (
+        {showCompareModal && compareList.length >= 1 && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6">
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -958,13 +958,13 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="p-4 md:p-6 overflow-x-auto">
-                <table className="w-full text-left text-sm text-slate-300">
+              <div className="p-4 md:p-6 overflow-x-auto pb-4">
+                <table className="w-full text-left text-sm text-slate-300 min-w-max">
                   <thead className="bg-slate-950 border-b border-slate-800">
                     <tr>
-                      <th className="p-4 font-black uppercase text-[10px] text-slate-500 tracking-widest min-w-[150px]">Metric</th>
+                      <th className="p-3 md:p-4 font-black uppercase text-[10px] text-slate-500 tracking-widest min-w-[120px] md:min-w-[150px] sticky left-0 bg-slate-950 z-20 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Metric</th>
                       {compareList.map((col, idx) => (
-                        <th key={idx} className="p-4 font-black text-white min-w-[200px]">
+                        <th key={idx} className="p-3 md:p-4 font-black text-white min-w-[180px] md:min-w-[200px]">
                           <span className="text-indigo-400 text-[10px] uppercase block mb-1">College {idx + 1}</span>
                           {col.name}
                         </th>
@@ -973,37 +973,37 @@ export default function App() {
                   </thead>
                   <tbody>
                     <tr className="border-b border-slate-800/50 bg-slate-900/30">
-                      <td className="p-4 font-bold text-slate-400 text-xs uppercase">Overall Score</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Overall Score</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 font-black text-emerald-400 text-xl">{col.overallScore}</td>
                       ))}
                     </tr>
                     <tr className="border-b border-slate-800/50 bg-slate-900/30">
-                      <td className="p-4 font-bold text-slate-400 text-xs uppercase">Avg Package</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Avg Package</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 font-bold text-white">{col.avgPackage}</td>
                       ))}
                     </tr>
                     <tr className="border-b border-slate-800/50 bg-slate-900/30">
-                      <td className="p-4 font-bold text-slate-400 text-xs uppercase">Base Tuition</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Base Tuition</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 font-bold text-slate-300">{col.fee}</td>
                       ))}
                     </tr>
                     <tr className="border-b border-slate-800/50 bg-slate-900/30">
-                      <td className="p-4 font-bold text-slate-400 text-xs uppercase">ROI Multiplier</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">ROI Multiplier</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 font-bold text-amber-400">{col.roi}x</td>
                       ))}
                     </tr>
                     <tr className="border-b border-slate-800/50 bg-slate-900/30">
-                      <td className="p-4 font-bold text-slate-400 text-xs uppercase">Admissions</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Admissions</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 text-xs font-medium">{col.minBoard}</td>
                       ))}
                     </tr>
                     <tr className="bg-slate-900/30">
-                      <td className="p-4 font-bold text-slate-400 text-xs uppercase">Vibe</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Vibe</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 text-xs text-slate-400 italic">"{col.vibe}"</td>
                       ))}
