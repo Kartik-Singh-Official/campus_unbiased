@@ -346,7 +346,7 @@ export default function App() {
              </div>
              <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-slate-800 border border-slate-700 text-[10px] text-slate-300 rounded-lg shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
                <strong className="text-white block mb-1">ROI Multiplier:</strong>
-               Average Package ÷ Base Tuition. 
+               Median Package ÷ Base Tuition. 
                <br/>Higher is better!
              </div>
            </div>
@@ -726,7 +726,7 @@ export default function App() {
               <div className="p-4 md:p-8 space-y-8 bg-slate-900/50">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800/80 text-center hover:border-slate-700 transition-colors shadow-inner flex flex-col justify-center items-center">
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Avg Package</span>
+                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Median Package</span>
                     <span className="text-xl lg:text-2xl font-black text-emerald-400 flex justify-center items-center gap-1"><IndianRupee className="w-5 h-5"/> {selectedCollege.avgPackage.replace(' LPA', '')} <span className="text-xs uppercase">LPA</span></span>
                   </div>
                   <div className="bg-slate-950/80 p-5 rounded-2xl border border-slate-800/80 text-center hover:border-slate-700 transition-colors shadow-inner flex flex-col justify-center items-center">
@@ -979,7 +979,7 @@ export default function App() {
                       ))}
                     </tr>
                     <tr className="border-b border-slate-800/50 bg-slate-900/30">
-                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Avg Package</td>
+                      <td className="p-3 md:p-4 font-bold text-slate-400 text-xs uppercase sticky left-0 bg-slate-900 z-10 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Median Package</td>
                       {compareList.map((col, idx) => (
                         <td key={idx} className="p-4 font-bold text-white">{col.avgPackage}</td>
                       ))}
