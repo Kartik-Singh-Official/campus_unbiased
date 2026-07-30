@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { 
   Sliders, Sparkles, MapPin, IndianRupee, 
   TrendingUp, Compass, X, Search, Maximize2,
