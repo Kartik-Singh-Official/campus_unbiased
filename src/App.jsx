@@ -44,6 +44,190 @@ const modalVariants = {
   exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2 } }
 };
 
+// --- Memoized College Card Component ---
+const CollegeCard = React.memo(function CollegeCard({
+  col,
+  isSelectedForCompare,
+  compareListLength,
+  predictorJee,
+  predictorBoard,
+  onSelectCollege,
+  onToggleCompare,
+  getRoiColor,
+  getTierBadgeColor,
+  cardVariants
+}) {
+  return (
+    <motion.div 
+      variants={cardVariants}
+      whileHover={{ y: -6, scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      key={col.id} 
+      onClick={() => onSelectCollege(col)}
+      className={`group relative border rounded-2xl p-4 cursor-pointer transition-all flex flex-col justify-between overflow-visible ${isSelectedForCompare ? 'bg-indigo-900/40 border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.2)]' : 'bg-slate-950/60 border-slate-800/80 hover:border-cyan-500/50 hover:shadow-[0_8px_30px_rgb(8,145,178,0.15)]'}`}
+    >
+      <div>
+        <div className="flex justify-between items-start mb-1">
+          <h3 className={`font-bold text-sm transition-colors line-clamp-1 pr-2 ${isSelectedForCompare ? 'text-indigo-300' : 'text-slate-200 group-hover:text-cyan-400'}`}>{col.name}</h3>
+          <span className="text-xs font-black bg-gradient-to-br from-slate-700 to-slate-800 text-white px-2 py-0.5 rounded shadow-inner border border-slate-600/50">
+            {col.overallScore}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 mb-4">
+          <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${getTierBadgeColor(col.officialTier)} flex items-center gap-1`}>
+             <Award className="w-2.5 h-2.5" /> Official: {col.officialTier}
+          </span>
+          <p className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
+            <span className="w-1 h-1 rounded-full bg-slate-700"/> {col.location.split(',')[0]}
+          </p>
+        </div>
+
+        <div className="space-y-3 mb-5 bg-slate-900/50 p-3 rounded-xl border border-slate-800/50">
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span>Placements</span>
+              <span className="text-amber-400 font-black">{col.placementScore}/10</span>
+            </div>
+            <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden shadow-inner border border-slate-800">
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${col.placementScore * 10}%` }}
+                transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
+                className="h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" 
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span>Freedom Score</span>
+              <span className="text-rose-400 font-black">{col.freedomScore}/10</span>
+            </div>
+            <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden shadow-inner border border-slate-800">
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${col.freedomScore * 10}%` }}
+                transition={{ duration: 1, ease: "easeOut", delay: 0.3 }}
+                className="h-full bg-gradient-to-r from-rose-600 to-rose-400 rounded-full" 
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Predictor Badge */}
+      {(predictorJee || predictorBoard) && col.predictor && (
+        <div className="mt-3">
+          {(() => {
+            const hasJeeInput = predictorJee !== "" && !isNaN(parseInt(predictorJee));
+            const hasBoardInput = predictorBoard !== "" && !isNaN(parseInt(predictorBoard));
+            const jR = hasJeeInput ? parseInt(predictorJee) : 9999999;
+            const bR = hasBoardInput ? parseInt(predictorBoard) : 0;
+            let status = "N/A";
+            let color = "bg-slate-800 text-slate-400 border-slate-700";
+            
+            const isSpecialExam = ["BITSAT", "MET", "VITEEE", "SRMJEEE", "COMEDK"].some(ex => 
+              col.predictor.exam && col.predictor.exam.toUpperCase().includes(ex)
+            );
+            
+            if (isSpecialExam) {
+              status = "Requires " + col.predictor.exam;
+              color = "bg-indigo-950/80 text-indigo-300 border-indigo-500/40";
+            } else {
+              const reqRank = col.predictor.jeeRank;
+              const reqBoard = col.predictor.board;
+              
+              if (reqRank !== -1) {
+                if (hasJeeInput) {
+                  const boardOk = reqBoard === -1 || bR >= reqBoard;
+                  if (jR <= reqRank && boardOk) {
+                    status = "Safe / Likely";
+                    color = "bg-emerald-950/80 text-emerald-400 border-emerald-500/40";
+                  } else if (jR <= reqRank * 1.35 && (reqBoard === -1 || bR >= reqBoard - 5)) {
+                    status = "Reach / Spot Round";
+                    color = "bg-amber-950/80 text-amber-400 border-amber-500/40";
+                  } else {
+                    status = "Out of Reach";
+                    color = "bg-rose-950/80 text-rose-400 border-rose-500/40";
+                  }
+                } else if (hasBoardInput) {
+                  if (reqBoard !== -1 && bR < reqBoard) {
+                    status = "Board % Low (<" + reqBoard + "%)";
+                    color = "bg-rose-950/80 text-rose-400 border-rose-500/40";
+                  } else {
+                    status = "Needs JEE Rank (<= " + reqRank.toLocaleString() + ")";
+                    color = "bg-indigo-950/80 text-indigo-300 border-indigo-500/40";
+                  }
+                }
+              } else if (reqBoard !== -1) {
+                if (hasBoardInput) {
+                  if (bR >= reqBoard) {
+                    status = "Safe / Likely";
+                    color = "bg-emerald-950/80 text-emerald-400 border-emerald-500/40";
+                  } else if (bR >= reqBoard - 5) {
+                    status = "Reach / Spot Round";
+                    color = "bg-amber-950/80 text-amber-400 border-amber-500/40";
+                  } else {
+                    status = "Out of Reach";
+                    color = "bg-rose-950/80 text-rose-400 border-rose-500/40";
+                  }
+                } else {
+                  status = "Needs Board % (>= " + reqBoard + "%)";
+                  color = "bg-indigo-950/80 text-indigo-300 border-indigo-500/40";
+                }
+              }
+            }
+            return (
+              <div className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border ${color} inline-flex items-center gap-1 shadow-sm`}>
+                <span>🎯 Predictor:</span> <span>{status}</span>
+              </div>
+            )
+          })()}
+        </div>
+      )}
+      
+      {/* Tech Skew Warning */}
+      {col.techSkew === "High" && (
+        <div className="mt-2 text-[9px] font-bold text-amber-400 flex items-center gap-1">
+           <AlertTriangle className="w-3 h-3"/> {col.avgPackage} heavily carried by IT/CS.
+        </div>
+      )}
+
+      <div className="pt-3 border-t border-slate-800/60 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <IndianRupee className="w-4 h-4 text-emerald-500" />
+          <span className="text-xs font-bold text-slate-200">{col.avgPackage}</span>
+        </div>
+        
+        <div className="relative group/tooltip">
+          <div className={`text-[10px] font-black px-2.5 py-1 rounded-full border shadow-sm flex items-center gap-1 cursor-help ${getRoiColor(col.roi)}`}>
+            {col.roi}x ROI
+            <Info className="w-3 h-3 opacity-60" />
+          </div>
+          <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-slate-800 border border-slate-700 text-[10px] text-slate-300 rounded-lg shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
+            <strong className="text-white block mb-1">ROI Multiplier:</strong>
+            Median Package ÷ Base Tuition. 
+            <br/>Higher is better!
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute top-3 right-3 opacity-100 xl:opacity-0 xl:group-hover:opacity-100 transition-opacity flex gap-2">
+        <button 
+          onClick={(e) => onToggleCompare(e, col)}
+          className={`p-1.5 rounded-lg border shadow-lg transition-colors ${isSelectedForCompare ? 'bg-indigo-500 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700/50 text-slate-400 hover:text-indigo-400'}`}
+          title={isSelectedForCompare ? "Remove from Compare" : compareListLength >= 10 ? "Compare limit reached" : "Add to Compare"}
+          disabled={!isSelectedForCompare && compareListLength >= 10}
+        >
+          {isSelectedForCompare ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Scale className="w-3.5 h-3.5" />}
+        </button>
+        <div className="bg-slate-900 p-1.5 rounded-lg border border-slate-700/50 shadow-lg text-slate-400 hover:text-cyan-400">
+          <Maximize2 className="w-3.5 h-3.5" />
+        </div>
+      </div>
+    </motion.div>
+  );
+});
+
 export default function App() {
   const [selectedCollege, setSelectedCollege] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -56,7 +240,6 @@ export default function App() {
     document.body.className = `theme-cyberpunk`;
   }, []);
   
-  // DEFAULT SHIFTED TO 30% FREEDOM (70% PLACEMENTS) for a truer Indian Tier List reflection
   const [freedomWeight, setFreedomWeight] = useState(30); 
   const [listKey, setListKey] = useState(Date.now());
   const [predictorJee, setPredictorJee] = useState("");
@@ -65,16 +248,15 @@ export default function App() {
   const [tempPredictorBoard, setTempPredictorBoard] = useState("");
   const [isPredicting, setIsPredicting] = useState(false);
   
-  const handlePredict = () => {
+  const handlePredict = useCallback(() => {
     setIsPredicting(true);
     setTimeout(() => {
       setPredictorJee(tempPredictorJee);
       setPredictorBoard(tempPredictorBoard);
       setIsPredicting(false);
     }, 800);
-  };
+  }, [tempPredictorJee, tempPredictorBoard]);
   
-  // Comparison Engine State
   const [compareList, setCompareList] = useState(() => {
     try {
       const saved = localStorage.getItem('compareList');
@@ -88,8 +270,38 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('compareList', JSON.stringify(compareList));
   }, [compareList]);
+
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  const handleSelectCollege = useCallback((col) => {
+    setSelectedCollege(col);
+  }, []);
+
+  const toggleCompare = useCallback((e, col) => {
+    e.stopPropagation();
+    setCompareList(prev => {
+      if (prev.find(c => c.id === col.id)) {
+        return prev.filter(c => c.id !== col.id);
+      } else if (prev.length < 10) {
+        return [...prev, col];
+      }
+      return prev;
+    });
+  }, []);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (regionFilter !== "All") count++;
+    if (affiliationFilter !== "All") count++;
+    if (vibeFilter !== "All") count++;
+    if (sortBy !== "default") count++;
+    if (searchQuery.trim() !== "") count++;
+    if (freedomWeight !== 30) count++;
+    if (predictorJee || predictorBoard) count++;
+    return count;
+  }, [regionFilter, affiliationFilter, vibeFilter, sortBy, searchQuery, freedomWeight, predictorJee, predictorBoard]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -101,6 +313,17 @@ export default function App() {
     if (params.has('sq')) setSearchQuery(params.get('sq'));
     if (params.has('pj')) { setPredictorJee(params.get('pj')); setTempPredictorJee(params.get('pj')); }
     if (params.has('pb')) { setPredictorBoard(params.get('pb')); setTempPredictorBoard(params.get('pb')); }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSelectedCollege(null);
+        setShowCompareModal(false);
+        setShowTerms(false);
+        setMobileFilterOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   useEffect(() => {
@@ -118,8 +341,10 @@ export default function App() {
     setListKey(Date.now());
   }, [freedomWeight, regionFilter, affiliationFilter, vibeFilter, searchQuery, sortBy, predictorJee, predictorBoard]);
 
-  const regions = ["All", "NCR/Delhi", "Punjab/Hills", "South", "West/Pune", "Bengaluru", "Odisha", "Gujarat"];
-  const getRegionGroup = (loc) => {
+  const regions = useMemo(() => ["All", "NCR/Delhi", "Punjab/Hills", "South", "West/Pune", "Bengaluru", "Odisha", "Gujarat"], []);
+  const affiliations = useMemo(() => ["All", "IPU", "AKTU", "Private/Deemed", "VTU/State"], []);
+
+  const getRegionGroup = useCallback((loc) => {
     const l = loc.toLowerCase();
     if (l.includes("noida") || l.includes("ghaziabad") || l.includes("gurgaon") || l.includes("delhi")) return "NCR/Delhi";
     if (l.includes("punjab") || l.includes("patiala") || l.includes("mohal") || l.includes("rajasthan") || l.includes("jaipur") || l.includes("chandigarh") || l.includes("dehradun")) return "Punjab/Hills";
@@ -129,42 +354,41 @@ export default function App() {
     if (l.includes("odisha") || l.includes("bhubaneswar")) return "Odisha";
     if (l.includes("gujarat") || l.includes("gandhinagar") || l.includes("ahmedabad")) return "Gujarat";
     return "Other";
-  };
+  }, []);
 
-  const affiliations = ["All", "IPU", "AKTU", "Private/Deemed", "VTU/State"];
-  const getAffiliationGroup = (type) => {
+  const getAffiliationGroup = useCallback((type) => {
     const t = type.toLowerCase();
     if (t.includes("ipu")) return "IPU";
     if (t.includes("aktu")) return "AKTU";
     if (t.includes("vtu") || t.includes("anna univ")) return "VTU/State";
     return "Private/Deemed";
-  };
+  }, []);
 
-  const getRoiColor = (roi) => {
+  const getRoiColor = useCallback((roi) => {
     if (roi >= 4.0) return "text-emerald-400 bg-emerald-400/10 border-emerald-400/30 shadow-emerald-400/10";
     if (roi >= 2.5) return "text-amber-400 bg-amber-400/10 border-amber-400/30 shadow-amber-400/10";
     return "text-rose-400 bg-rose-400/10 border-rose-400/30 shadow-rose-400/10";
-  };
+  }, []);
   
-  const getSentimentStyle = (sentiment) => {
+  const getSentimentStyle = useCallback((sentiment) => {
     if (sentiment === 'positive') return "text-emerald-400 border-emerald-400/20 bg-emerald-400/5";
     if (sentiment === 'negative') return "text-rose-400 border-rose-400/20 bg-rose-400/5";
     return "text-amber-400 border-amber-400/20 bg-amber-400/5";
-  };
+  }, []);
   
-  const getSentimentIcon = (sentiment) => {
+  const getSentimentIcon = useCallback((sentiment) => {
     if (sentiment === 'positive') return <ThumbsUp className="w-3.5 h-3.5" />;
     if (sentiment === 'negative') return <AlertTriangle className="w-3.5 h-3.5" />;
     return <MessageSquare className="w-3.5 h-3.5" />;
-  };
+  }, []);
 
-  const getTierBadgeColor = (tier) => {
+  const getTierBadgeColor = useCallback((tier) => {
     if (tier === "Tier 1") return "bg-rose-500/20 text-rose-400 border-rose-500/50";
     if (tier === "Tier 1.5") return "bg-amber-500/20 text-amber-400 border-amber-500/50";
     if (tier === "Tier 2") return "bg-blue-500/20 text-blue-400 border-blue-500/50";
     if (tier === "Tier 2.5") return "bg-emerald-500/20 text-emerald-400 border-emerald-500/50";
     return "bg-slate-700/50 text-slate-300 border-slate-600/50"; // Tier 3
-  };
+  }, []);
 
   const scoredColleges = useMemo(() => {
     const fw = freedomWeight / 100;
@@ -196,7 +420,7 @@ export default function App() {
     }
 
     return result;
-  }, [scoredColleges, searchQuery, regionFilter, affiliationFilter, vibeFilter, sortBy]);
+  }, [scoredColleges, searchQuery, regionFilter, affiliationFilter, vibeFilter, sortBy, getRegionGroup, getAffiliationGroup]);
 
   const tiers = useMemo(() => {
     const categories = {
@@ -219,155 +443,24 @@ export default function App() {
     return categories;
   }, [filteredColleges, sortBy]);
 
-  const toggleCompare = (e, col) => {
-    e.stopPropagation();
-    if (compareList.find(c => c.id === col.id)) {
-      setCompareList(compareList.filter(c => c.id !== col.id));
-    } else {
-      if (compareList.length < 10) {
-        setCompareList([...compareList, col]);
-      }
-    }
-  };
-
-  const renderCard = (col) => {
-    const isSelectedForCompare = compareList.find(c => c.id === col.id);
+  const renderCard = useCallback((col) => {
+    const isSelectedForCompare = Boolean(compareList.find(c => c.id === col.id));
     return (
-      <motion.div 
-        variants={cardVariants}
-        whileHover={{ y: -6, scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        key={col.id} 
-        onClick={() => setSelectedCollege(col)}
-        className={`group relative border rounded-2xl p-4 cursor-pointer transition-all flex flex-col justify-between overflow-visible ${isSelectedForCompare ? 'bg-indigo-900/40 border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.2)]' : 'bg-slate-950/60 border-slate-800/80 hover:border-cyan-500/50 hover:shadow-[0_8px_30px_rgb(8,145,178,0.15)]'}`}
-      >
-        <div>
-          <div className="flex justify-between items-start mb-1">
-            <h3 className={`font-bold text-sm transition-colors line-clamp-1 pr-2 ${isSelectedForCompare ? 'text-indigo-300' : 'text-slate-200 group-hover:text-cyan-400'}`}>{col.name}</h3>
-            <span className="text-xs font-black bg-gradient-to-br from-slate-700 to-slate-800 text-white px-2 py-0.5 rounded shadow-inner border border-slate-600/50">
-              {col.overallScore}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 mb-4">
-            <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${getTierBadgeColor(col.officialTier)} flex items-center gap-1`}>
-               <Award className="w-2.5 h-2.5" /> Official: {col.officialTier}
-            </span>
-            <p className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
-              <span className="w-1 h-1 rounded-full bg-slate-700"/> {col.location.split(',')[0]}
-            </p>
-          </div>
-
-          <div className="space-y-3 mb-5 bg-slate-900/50 p-3 rounded-xl border border-slate-800/50">
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                <span>Placements</span>
-                <span className="text-amber-400 font-black">{col.placementScore}/10</span>
-              </div>
-              <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden shadow-inner border border-slate-800">
-                <motion.div 
-                  initial={{ width: 0 }}
-                  animate={{ width: `${col.placementScore * 10}%` }}
-                  transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
-                  className="h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" 
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                <span>Freedom Score</span>
-                <span className="text-rose-400 font-black">{col.freedomScore}/10</span>
-              </div>
-              <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden shadow-inner border border-slate-800">
-                <motion.div 
-                  initial={{ width: 0 }}
-                  animate={{ width: `${col.freedomScore * 10}%` }}
-                  transition={{ duration: 1, ease: "easeOut", delay: 0.3 }}
-                  className="h-full bg-gradient-to-r from-rose-600 to-rose-400 rounded-full" 
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-          {/* Predictor Badge */}
-          {(predictorJee || predictorBoard) && col.predictor && (
-            <div className="mt-3">
-              {(() => {
-                const jR = parseInt(predictorJee) || 9999999;
-                const bR = parseInt(predictorBoard) || 0;
-                let status = "N/A";
-                let color = "bg-slate-800 text-slate-400 border-slate-700";
-                
-                if (col.predictor.exam.includes("BITSAT") || col.predictor.exam.includes("MET") || col.predictor.exam.includes("VITEEE") || col.predictor.exam.includes("SRMJEEE")) {
-                  status = "Needs " + col.predictor.exam;
-                  color = "bg-indigo-900/50 text-indigo-300 border-indigo-500/30";
-                } else {
-                  const reqRank = col.predictor.jeeRank;
-                  const reqBoard = col.predictor.board;
-                  
-                  if (reqRank !== -1 && jR <= reqRank) {
-                    status = "Safe / Likely";
-                    color = "bg-emerald-900/50 text-emerald-400 border-emerald-500/30";
-                  } else if (reqBoard !== -1 && bR >= reqBoard) {
-                    status = "Safe / Likely";
-                    color = "bg-emerald-900/50 text-emerald-400 border-emerald-500/30";
-                  } else if ((reqRank !== -1 && jR <= reqRank * 1.3) || (reqBoard !== -1 && bR >= reqBoard - 5)) {
-                    status = "Reach / Spot Round";
-                    color = "bg-amber-900/50 text-amber-400 border-amber-500/30";
-                  } else {
-                    status = "Out of Reach";
-                    color = "bg-rose-900/50 text-rose-400 border-rose-500/30";
-                  }
-                }
-                return (
-                  <div className={`text-[10px] font-bold px-2 py-1 rounded border ${color} inline-block`}>
-                    🎯 Predictor: {status}
-                  </div>
-                )
-              })()}
-            </div>
-          )}
-          
-          {/* Tech Skew Warning */}
-          {col.techSkew === "High" && (
-            <div className="mt-2 text-[9px] font-bold text-amber-400 flex items-center gap-1">
-               <AlertTriangle className="w-3 h-3"/> {col.avgPackage} heavily carried by IT/CS.
-            </div>
-          )}
-<div className="pt-3 border-t border-slate-800/60 flex items-center justify-between">
-           <div className="flex items-center gap-1.5">
-             <IndianRupee className="w-4 h-4 text-emerald-500" />
-             <span className="text-xs font-bold text-slate-200">{col.avgPackage}</span>
-           </div>
-           
-           <div className="relative group/tooltip">
-             <div className={`text-[10px] font-black px-2.5 py-1 rounded-full border shadow-sm flex items-center gap-1 cursor-help ${getRoiColor(col.roi)}`}>
-               {col.roi}x ROI
-               <Info className="w-3 h-3 opacity-60" />
-             </div>
-             <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-slate-800 border border-slate-700 text-[10px] text-slate-300 rounded-lg shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
-               <strong className="text-white block mb-1">ROI Multiplier:</strong>
-               Median Package ÷ Base Tuition. 
-               <br/>Higher is better!
-             </div>
-           </div>
-        </div>
-
-        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-          <button 
-            onClick={(e) => toggleCompare(e, col)}
-            className={`p-1.5 rounded-lg border shadow-lg transition-colors ${isSelectedForCompare ? 'bg-indigo-500 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700/50 text-slate-400 hover:text-indigo-400'}`}
-            title={isSelectedForCompare ? "Remove from Compare" : compareList.length >= 10 ? "Compare limit reached" : "Add to Compare"}
-            disabled={!isSelectedForCompare && compareList.length >= 10}
-          >
-            {isSelectedForCompare ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Scale className="w-3.5 h-3.5" />}
-          </button>
-          <div className="bg-slate-900 p-1.5 rounded-lg border border-slate-700/50 shadow-lg text-slate-400 hover:text-cyan-400">
-            <Maximize2 className="w-3.5 h-3.5" />
-          </div>
-        </div>
-      </motion.div>
+      <CollegeCard 
+        key={col.id}
+        col={col}
+        isSelectedForCompare={isSelectedForCompare}
+        compareListLength={compareList.length}
+        predictorJee={predictorJee}
+        predictorBoard={predictorBoard}
+        onSelectCollege={handleSelectCollege}
+        onToggleCompare={toggleCompare}
+        getRoiColor={getRoiColor}
+        getTierBadgeColor={getTierBadgeColor}
+        cardVariants={cardVariants}
+      />
     );
-  };
+  }, [compareList, predictorJee, predictorBoard, handleSelectCollege, toggleCompare, getRoiColor, getTierBadgeColor]);
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-200 font-sans selection:bg-cyan-500/30 selection:text-cyan-100 pb-20 relative overflow-hidden flex flex-col">
@@ -405,50 +498,96 @@ export default function App() {
         </div>
         </motion.div>
 
-        <main id="tier-list-container" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 grid grid-cols-1 xl:grid-cols-12 gap-8 relative">
+        {/* Mobile Quick Action Control Bar */}
+        <div className="xl:hidden sticky top-[73px] z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-2.5 flex items-center justify-between gap-2 shadow-lg">
+          <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar no-scrollbar py-0.5">
+            <button 
+              onClick={() => setMobileFilterOpen(true)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 border ${activeFilterCount > 0 ? 'bg-indigo-600/30 border-indigo-500 text-indigo-300' : 'bg-slate-900 border-slate-700/60 text-slate-300 hover:bg-slate-800'}`}
+            >
+              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Filter & Predict</span>
+              {activeFilterCount > 0 && (
+                <span className="w-4.5 h-4.5 rounded-full bg-indigo-500 text-white text-[10px] font-black flex items-center justify-center px-1">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            <button 
+              onClick={() => setMobileFilterOpen(true)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 border ${freedomWeight !== 30 ? 'bg-cyan-600/30 border-cyan-500 text-cyan-300' : 'bg-slate-900 border-slate-700/60 text-slate-300 hover:bg-slate-800'}`}
+            >
+              <Compass className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Weights ({100 - freedomWeight}% / {freedomWeight}%)</span>
+            </button>
+          </div>
+
+          {activeFilterCount > 0 && (
+            <button 
+              onClick={() => {
+                setSearchQuery("");
+                setRegionFilter("All");
+                setAffiliationFilter("All");
+                setVibeFilter("All");
+                setSortBy("default");
+                setFreedomWeight(30);
+                setPredictorJee("");
+                setPredictorBoard("");
+                setTempPredictorJee("");
+                setTempPredictorBoard("");
+              }}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors shrink-0 flex items-center gap-1 text-[11px] font-bold"
+              title="Reset all filters"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Reset</span>
+            </button>
+          )}
+        </div>
+
+        <main id="tier-list-container" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 grid grid-cols-1 xl:grid-cols-12 gap-8 relative">
           <motion.div 
             initial="hidden" animate="visible" variants={fadeInSlideUp} 
-            className="xl:col-span-3 space-y-6 xl:sticky xl:top-24 xl:self-start z-20"
+            className="xl:col-span-3 space-y-6 hidden xl:block xl:sticky xl:top-24 xl:self-start z-20"
           >
-  
-    {/* Predictor Panel */}
-    <div id="predictor-panel" className="bg-indigo-950/40 border border-indigo-500/30 rounded-3xl p-4 md:p-5 shadow-xl backdrop-blur-md">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-300 mb-4 flex items-center gap-2">
-        <Sparkles className="w-4 h-4 text-indigo-400" /> "My Chances" Predictor
-      </h3>
-      <div className="space-y-4">
-        <div>
-          <label className="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mb-1 block">JEE Main Rank (CRL)</label>
-          <input 
-            type="number" placeholder="e.g. 45000"
-            value={tempPredictorJee} onChange={e => setTempPredictorJee(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handlePredict()}
-            className="w-full bg-slate-900/80 border border-indigo-500/30 rounded-xl py-2 px-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-400 transition-all"
-          />
-        </div>
-        <div>
-          <label className="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mb-1 block">Class 12th Board % (PCM)</label>
-          <input 
-            type="number" placeholder="e.g. 85"
-            value={tempPredictorBoard} onChange={e => setTempPredictorBoard(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handlePredict()}
-            className="w-full bg-slate-900/80 border border-indigo-500/30 rounded-xl py-2 px-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-400 transition-all"
-          />
-        </div>
-        <button 
-          onClick={handlePredict}
-          disabled={isPredicting}
-          className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(79,70,229,0.3)]"
-        >
-          {isPredicting ? (
-            <span className="flex items-center justify-center gap-2">
-              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-              Predicting...
-            </span>
-          ) : "Predict Chances"}
-        </button>
-      </div>
-    </div>
+            {/* Predictor Panel */}
+            <div id="predictor-panel" className="bg-indigo-950/40 border border-indigo-500/30 rounded-3xl p-4 md:p-5 shadow-xl backdrop-blur-md">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-300 mb-4 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-indigo-400" /> "My Chances" Predictor
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mb-1 block">JEE Main Rank (CRL)</label>
+                  <input 
+                    type="number" placeholder="e.g. 45000"
+                    value={tempPredictorJee} onChange={e => setTempPredictorJee(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handlePredict()}
+                    className="w-full bg-slate-900/80 border border-indigo-500/30 rounded-xl py-2 px-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-400 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mb-1 block">Class 12th Board % (PCM)</label>
+                  <input 
+                    type="number" placeholder="e.g. 85"
+                    value={tempPredictorBoard} onChange={e => setTempPredictorBoard(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handlePredict()}
+                    className="w-full bg-slate-900/80 border border-indigo-500/30 rounded-xl py-2 px-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-400 transition-all"
+                  />
+                </div>
+                <button 
+                  onClick={handlePredict}
+                  disabled={isPredicting}
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(79,70,229,0.3)]"
+                >
+                  {isPredicting ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                      Predicting...
+                    </span>
+                  ) : "Predict Chances"}
+                </button>
+              </div>
+            </div>
             <div className="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 shadow-2xl backdrop-blur-md relative overflow-hidden group hover:border-slate-700/80 transition-colors">
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 via-indigo-500 to-rose-500" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 mb-6 flex items-center gap-2">
@@ -530,7 +669,7 @@ export default function App() {
                </div>
             </div>
 
-            <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-500/30 rounded-3xl p-5 shadow-xl backdrop-blur-md relative overflow-hidden group hidden xl:block">
+            <div className="bg-gradient-to-br from-indigo-900/40 to-purple-900/20 border border-indigo-500/30 rounded-3xl p-5 shadow-xl backdrop-blur-md relative overflow-hidden group">
               <div className="absolute top-[-20%] right-[-10%] w-24 h-24 bg-purple-500/20 blur-[30px] rounded-full pointer-events-none" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-300 mb-3 flex items-center gap-2">
                 <BookOpen className="w-4 h-4" /> Helpful Resources
@@ -754,6 +893,35 @@ export default function App() {
                   </div>
                 )}
 
+                {/* 5-Axis Metric Breakdown (radarStats) */}
+                {selectedCollege.radarStats && (
+                  <div className="bg-slate-950 border border-slate-800/80 rounded-3xl p-6 relative overflow-hidden shadow-2xl">
+                    <div className="absolute top-0 left-0 w-48 h-48 bg-cyan-500/5 blur-[60px] rounded-full pointer-events-none" />
+                    <h3 className="font-bold text-sm uppercase tracking-wider text-slate-200 border-b border-slate-800/80 pb-4 mb-4 flex items-center gap-2">
+                      <Award className="w-4 h-4 text-cyan-400" /> 5-Axis Performance Matrix
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative z-10">
+                      {[
+                        { label: "Placements", value: selectedCollege.radarStats.placements, icon: <TrendingUp className="w-3.5 h-3.5 text-amber-400" />, color: "from-amber-500 to-yellow-400", textColor: "text-amber-400" },
+                        { label: "Freedom", value: selectedCollege.radarStats.freedom, icon: <Compass className="w-3.5 h-3.5 text-rose-400" />, color: "from-rose-500 to-pink-400", textColor: "text-rose-400" },
+                        { label: "ROI Value", value: selectedCollege.radarStats.roi, icon: <IndianRupee className="w-3.5 h-3.5 text-emerald-400" />, color: "from-emerald-500 to-teal-400", textColor: "text-emerald-400" },
+                        { label: "Brand Equity", value: selectedCollege.radarStats.brand, icon: <Trophy className="w-3.5 h-3.5 text-indigo-400" />, color: "from-indigo-500 to-purple-400", textColor: "text-indigo-400" },
+                        { label: "Infra & Labs", value: selectedCollege.radarStats.infra, icon: <Sparkles className="w-3.5 h-3.5 text-cyan-400" />, color: "from-cyan-500 to-blue-400", textColor: "text-cyan-400" }
+                      ].map((stat, i) => (
+                        <div key={i} className="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/80 flex flex-col justify-between hover:border-slate-700/80 transition-colors">
+                          <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-2">
+                            <span className="flex items-center gap-1.5">{stat.icon} {stat.label}</span>
+                            <span className={`font-black ${stat.textColor}`}>{stat.value}/10</span>
+                          </div>
+                          <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800/80">
+                            <div className={`h-full bg-gradient-to-r ${stat.color} rounded-full transition-all duration-500`} style={{ width: `${(stat.value / 10) * 100}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {selectedCollege.feesBreakdown && (
                   <div className="bg-slate-950 border border-slate-800/80 rounded-3xl p-6 relative overflow-hidden shadow-2xl">
                     <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/5 blur-[60px] rounded-full pointer-events-none" />
@@ -964,9 +1132,18 @@ export default function App() {
                     <tr>
                       <th className="p-3 md:p-4 font-black uppercase text-[10px] text-slate-500 tracking-widest min-w-[120px] md:min-w-[150px] sticky left-0 bg-slate-950 z-20 shadow-[4px_0_15px_rgba(0,0,0,0.5)]">Metric</th>
                       {compareList.map((col, idx) => (
-                        <th key={idx} className="p-3 md:p-4 font-black text-white min-w-[180px] md:min-w-[200px]">
-                          <span className="text-indigo-400 text-[10px] uppercase block mb-1">College {idx + 1}</span>
-                          {col.name}
+                        <th key={idx} className="p-3 md:p-4 font-black text-white min-w-[180px] md:min-w-[220px] relative group">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-indigo-400 text-[10px] uppercase font-bold tracking-wider">College {idx + 1}</span>
+                            <button 
+                              onClick={() => setCompareList(compareList.filter(c => c.id !== col.id))}
+                              className="text-slate-500 hover:text-rose-400 p-1 rounded-md hover:bg-slate-800 transition-colors"
+                              title="Remove from comparison"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <span className="text-sm font-extrabold text-white block">{col.name}</span>
                         </th>
                       ))}
                     </tr>
@@ -1010,6 +1187,157 @@ export default function App() {
                     </tr>
                   </tbody>
                 </table>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Drawer Bottom Sheet for Filters & Predictor */}
+      <AnimatePresence>
+        {mobileFilterOpen && (
+          <div className="fixed inset-0 z-50 xl:hidden flex flex-col justify-end">
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setMobileFilterOpen(false)}
+              className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
+            />
+            
+            <motion.div 
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="bg-slate-900 border-t border-slate-700/80 rounded-t-[32px] max-h-[85vh] w-full overflow-y-auto custom-scrollbar relative z-10 p-5 shadow-2xl pb-safe flex flex-col"
+            >
+              <div className="w-12 h-1.5 bg-slate-700 rounded-full mx-auto mb-4 shrink-0" />
+              
+              <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5 shrink-0">
+                <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <Sliders className="w-5 h-5 text-indigo-400" /> Controls & Predictor
+                </h2>
+                <button 
+                  onClick={() => setMobileFilterOpen(false)}
+                  className="p-1.5 bg-slate-800 hover:bg-rose-500 hover:text-white text-slate-400 rounded-full transition-all"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-6 flex-1">
+                {/* Predictor Panel */}
+                <div className="bg-indigo-950/40 border border-indigo-500/30 rounded-3xl p-4 shadow-xl">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-3 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-indigo-400" /> "My Chances" Predictor
+                  </h3>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mb-1 block">JEE Main Rank (CRL)</label>
+                      <input 
+                        type="number" placeholder="e.g. 45000"
+                        value={tempPredictorJee} onChange={e => setTempPredictorJee(e.target.value)}
+                        onKeyDown={(e) => { if(e.key==='Enter'){ handlePredict(); setMobileFilterOpen(false); }}}
+                        className="w-full bg-slate-900 border border-indigo-500/30 rounded-xl py-2 px-3 text-xs text-slate-200 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-indigo-200/70 font-bold uppercase tracking-wider mb-1 block">Class 12th Board % (PCM)</label>
+                      <input 
+                        type="number" placeholder="e.g. 85"
+                        value={tempPredictorBoard} onChange={e => setTempPredictorBoard(e.target.value)}
+                        onKeyDown={(e) => { if(e.key==='Enter'){ handlePredict(); setMobileFilterOpen(false); }}}
+                        className="w-full bg-slate-900 border border-indigo-500/30 rounded-xl py-2 px-3 text-xs text-slate-200 focus:outline-none"
+                      />
+                    </div>
+                    <button 
+                      onClick={() => { handlePredict(); setMobileFilterOpen(false); }}
+                      disabled={isPredicting}
+                      className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-md"
+                    >
+                      {isPredicting ? "Predicting..." : "Predict Chances"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Algorithm Weights */}
+                <div className="bg-slate-950/60 border border-slate-800 rounded-3xl p-4 shadow-xl">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+                    <Sliders className="w-4 h-4 text-cyan-400" /> Algorithm Weights
+                  </h3>
+                  <div className="flex justify-between text-xs font-bold mb-2">
+                    <span className="text-amber-400">Placements ({(100 - freedomWeight)}%)</span>
+                    <span className="text-rose-400">Freedom ({freedomWeight}%)</span>
+                  </div>
+                  <input 
+                    type="range" min="0" max="100" value={freedomWeight} 
+                    onChange={(e) => setFreedomWeight(Number(e.target.value))}
+                    className="w-full h-2 bg-slate-800 rounded-full appearance-none cursor-pointer accent-cyan-500"
+                  />
+                  <div className="grid grid-cols-3 gap-2 mt-3">
+                    <button onClick={() => setFreedomWeight(10)} className="py-1.5 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-800/50 text-slate-300">🏫 Strict ROI</button>
+                    <button onClick={() => setFreedomWeight(30)} className="py-1.5 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-800/50 text-slate-300">⚖️ Balanced</button>
+                    <button onClick={() => setFreedomWeight(90)} className="py-1.5 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-800/50 text-slate-300">🔥 Max Freedom</button>
+                  </div>
+                </div>
+
+                {/* Filters */}
+                <div className="bg-slate-950/60 border border-slate-800 rounded-3xl p-4 shadow-xl space-y-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 mb-1.5 block">Sort By</span>
+                    <select 
+                      value={sortBy} onChange={(e) => setSortBy(e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl py-2 px-3 text-xs text-slate-200"
+                    >
+                      <option value="default">Default (System Rank)</option>
+                      <option value="placement_high">Highest Placements</option>
+                      <option value="fees_low">Lowest Fees</option>
+                      <option value="roi_high">Highest ROI Multiplier</option>
+                      <option value="freedom_high">Maximum Freedom</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 mb-1.5 block">University Type</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {affiliations.map(aff => (
+                        <button key={aff} onClick={() => setAffiliationFilter(aff)} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${affiliationFilter === aff ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                          {aff}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 mb-1.5 block">Campus Vibe</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["All", "Grind", "Chill", "Balanced", "Strict", "Party"].map(v => (
+                        <button key={v} onClick={() => setVibeFilter(v)} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${vibeFilter === v ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-500 mb-1.5 block">Region</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {regions.map(reg => (
+                        <button key={reg} onClick={() => setRegionFilter(reg)} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${regionFilter === reg ? 'bg-cyan-500 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                          {reg}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-800 mt-4">
+                <button 
+                  onClick={() => setMobileFilterOpen(false)}
+                  className="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-2xl text-xs uppercase tracking-wider shadow-lg"
+                >
+                  View Results
+                </button>
               </div>
             </motion.div>
           </div>
