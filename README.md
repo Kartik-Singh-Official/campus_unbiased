@@ -3,6 +3,7 @@
   # 🎓 CampusUnbiased™
   ### *The Definitive Engineering Tier List & Predictor for Indian Colleges*
 
+  [![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-campusunbiased.vercel.app-000000.svg?style=for-the-badge&logo=vercel&logoColor=white)](https://campusunbiased.vercel.app/)
   [![Version](https://img.shields.io/badge/version-6.0.0-rose.svg?style=for-the-badge&logo=appveyor)](https://github.com/Kartik-Singh-Official/campus-unbiased)
   [![React](https://img.shields.io/badge/React-19.2-61DAFB.svg?style=for-the-badge&logo=react)](https://react.dev/)
   [![Vite](https://img.shields.io/badge/Vite-8.1-646CFF.svg?style=for-the-badge&logo=vite)](https://vitejs.dev/)
@@ -10,6 +11,7 @@
   [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
   <p align="center">
+    <strong>🌐 Web App Live at:</strong> <a href="https://campusunbiased.vercel.app/">https://campusunbiased.vercel.app/</a><br /><br />
     <strong>Strip away marketing fluff, inflated CTC claims, and biased reviews.</strong><br />
     Evaluate Indian engineering institutions using hard, verified NIRF & RTI placement data, 5-axis metric analysis, tuition ROI, and custom algorithm weights.
   </p>
